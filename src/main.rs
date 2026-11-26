@@ -3,7 +3,6 @@ mod gpu;
 mod presets;
 mod server;
 mod spoofer;
-mod uploader;
 
 use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
@@ -36,8 +35,6 @@ enum Cmd {
         spoof: bool,
         #[arg(long)]
         dovi: bool,
-        #[arg(short, long)]
-        upload: Option<String>,
     },
 }
 
@@ -47,7 +44,7 @@ async fn main() -> Result<()> {
 
     match Cli::parse().command.unwrap_or(Cmd::Ui { port: 7777 }) {
         Cmd::Ui { port } => server::serve(port).await,
-        Cmd::Run { input, output, preset, spoof, dovi, upload } => {
+        Cmd::Run { input, output, preset, spoof, dovi } => {
             let p = presets::get(&preset).ok_or_else(|| anyhow!("unknown preset: {preset}"))?;
             let info = engine::probe(&input).await?;
             eprintln!(
@@ -72,12 +69,6 @@ async fn main() -> Result<()> {
 
             if spoof {
                 spoofer::spoof_apple(&output).await?;
-            }
-
-            if let Some(url) = upload {
-                uploader::Uploader::new()
-                    .upload_chunked(&output.to_string_lossy(), &url)
-                    .await?;
             }
 
             println!("{}", output.display());
