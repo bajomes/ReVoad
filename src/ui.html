@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReVoad</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui,sans-serif; background:#14161a; color:#e6e6e6; }
+  header { padding:12px 20px; background:#1b1e24; border-bottom:1px solid #2b2f37;
+           display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header .title { font-weight:600; }
+  #tools { font-size:12px; padding:3px 9px; border-radius:20px; border:1px solid #333944; }
+  #tools.ok { color:#7ee2a8; border-color:#2c5c42; background:#16281f; }
+  #tools.bad { color:#ff9d94; border-color:#6b302c; background:#2a1a18; }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:18px;
+         max-width:1200px; margin:0 auto; }
+  .wide { grid-column:1 / -1; }
+  .card { background:#1b1e24; border:1px solid #2b2f37; border-radius:10px; padding:14px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.07em; color:#8b93a1; margin:0 0 10px; }
+  .path { font-family:ui-monospace,monospace; font-size:12px; color:#9aa4b2;
+          word-break:break-all; margin-bottom:8px; }
+  .list { max-height:360px; overflow:auto; border:1px solid #2b2f37; border-radius:8px; }
+  .row { padding:8px 10px; cursor:pointer; display:flex; justify-content:space-between;
+         gap:10px; border-bottom:1px solid #23272e; }
+  .row:last-child { border-bottom:none; }
+  .row:hover { background:#232830; }
+  .row.sel { background:#2d4a6b; }
+  .row .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row .sz { color:#7d8794; font-size:12px; white-space:nowrap; }
+  select, button { font:inherit; }
+  select { width:100%; padding:8px; background:#22262e; color:#e6e6e6;
+           border:1px solid #333944; border-radius:6px; }
+  label.chk { display:flex; align-items:center; gap:8px; margin:9px 0; color:#c3cad4; }
+  button { padding:8px 13px; border-radius:6px; border:1px solid #3a4250;
+           background:#2a3038; color:#e6e6e6; cursor:pointer; }
+  button:hover:not(:disabled) { background:#333b45; }
+  button.primary { background:#2f6feb; border-color:#2f6feb; font-weight:600; }
+  button.danger { background:#7a2f2a; border-color:#8f3a34; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .actions .primary { flex:1; }
+  .bar { height:10px; background:#22262e; border-radius:6px; overflow:hidden; margin:14px 0 6px; }
+  .fill { height:100%; width:0%; background:#2f6feb; transition:width .3s; }
+  .fill.done { background:#3fb950; }
+  .fill.err { background:#da3633; }
+  .note { color:#8b93a1; font-size:12px; margin-top:6px; }
+  pre { background:#101317; border:1px solid #2b2f37; border-radius:8px; padding:10px;
+        max-height:200px; overflow:auto; font-size:12px; white-space:pre-wrap; margin:10px 0 0; }
+  a.dl { color:#7fb2ff; text-decoration:none; padding:8px 13px; border:1px solid #3a4250;
+         border-radius:6px; display:inline-block; }
+  a.dl:hover { background:#232830; }
+  .err { color:#ff8a80; }
+  .badge { font-size:11px; padding:2px 7px; border-radius:10px; border:1px solid #333944; }
+  .badge.done { color:#7ee2a8; border-color:#2c5c42; }
+  .badge.running { color:#8fc0ff; border-color:#2c4a6b; }
+  .badge.error, .badge.cancelled { color:#ff9d94; border-color:#6b302c; }
+  .empty { padding:12px; color:#6f7885; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="title">ReVoad</span>
+  <span id="tools">checking tools…</span>
+</header>
+
+<main>
+  <div class="card">
+    <h2>1 &middot; Pick a video</h2>
+    <div class="path" id="dir"></div>
+    <button id="up">Up one folder</button>
+    <div class="list" id="files" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>2 &middot; Encode</h2>
+    <select id="preset"></select>
+    <div class="note" id="pnote"></div>
+    <select id="encoder" style="margin-top:10px"></select>
+    <div class="note" id="enote"></div>
+    <label class="chk"><input type="checkbox" id="dovi"> Check source for Dolby Vision RPU</label>
+    <label class="chk"><input type="checkbox" id="spoof"> Write Apple camera metadata (cosmetic)</label>
+
+    <div class="actions">
+      <button class="primary" id="start" disabled>Start</button>
+      <button class="danger" id="cancel" style="display:none">Cancel</button>
+    </div>
+
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="note" id="status">Idle. Select a file on the left.</div>
+    <pre id="log"></pre>
+    <div class="actions" id="result" style="display:none">
+      <a class="dl" id="dl">Download result</a>
+      <button id="reveal">Open folder</button>
+    </div>
+  </div>
+
+  <div class="card wide">
+    <h2>History</h2>
+    <div class="list" id="history"><div class="empty">No jobs yet.</div></div>
+  </div>
+</main>
+
+<script>
+let presets = [], selected = null, parentDir = null;
+let jobId = null, timer = null, toolsOk = false, running = false, startMs = 0;
+let currentOutput = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s)
+  .replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pick = (o, keys, d) => {
+  for (const k of keys) if (o && o[k] !== undefined && o[k] !== null) return o[k];
+  return d;
+};
+const mb = n => (Number(n) / 1048576).toFixed(1) + ' MB';
+const baseName = p => String(p || '').split('/').pop();
+
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) return '--:--';
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error((await r.text()) || ('HTTP ' + r.status));
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+function gate() {
+  $('start').disabled = !selected || !toolsOk || running;
+}
+
+async function loadTools() {
+  try {
+    const list = await api('/api/tools');
+    const arr = Array.isArray(list) ? list : (list.tools || []);
+    const missing = arr.filter(t => t.required && !t.present).map(t => t.name);
+    const optional = arr.filter(t => !t.required && !t.present).map(t => t.name);
+    toolsOk = missing.length === 0;
+    const el = $('tools');
+    if (toolsOk) {
+      el.className = 'ok';
+      el.textContent = 'tools ready' + (optional.length ? ' (optional missing: ' + optional.join(', ') + ')' : '');
+    } else {
+      el.className = 'bad';
+      el.textContent = 'missing required: ' + missing.join(', ');
+    }
+  } catch (e) {
+    toolsOk = false;
+    $('tools').className = 'bad';
+    $('tools').textContent = 'tool check failed: ' + e.message;
+  }
+  gate();
+}
+
+async function loadEncoders() {
+  try {
+    const list = await api('/api/encoders');
+    const arr = Array.isArray(list) ? list : [];
+    $('encoder').innerHTML = arr.map(e => '<option value="' + esc(e.id) + '"' +
+      (e.available ? '' : ' disabled') + '>' + esc(e.label) +
+      (e.available ? '' : ' (not detected)') + '</option>').join('');
+    $('enote').textContent = 'NVENC encodes on the GPU. No silent CPU fallback - ' +
+      'a GPU failure shows an error instead of heating your CPU.';
+  } catch (e) {
+    $('encoder').innerHTML = '<option value="cpu">CPU - libx265</option>';
+  }
+}
+
+async function loadPresets() {
+  const list = await api('/api/presets');
+  presets = Array.isArray(list) ? list : (list.presets || []);
+  $('preset').innerHTML = presets
+    .map(p => '<option value="' + esc(p.id) + '">' + esc(p.label || p.id) + '</option>').join('');
+  showNote();
+}
+
+function showNote() {
+  const p = presets.find(x => x.id === $('preset').value);
+  $('pnote').textContent = p
+    ? (p.note || '') + '  |  CRF ' + p.crf + ', cap ' + p.maxrate + ', ' + p.fps + ' fps'
+    : '';
+}
+
+async function browse(dir) {
+  const d = await api('/api/files' + (dir ? '?dir=' + encodeURIComponent(dir) : ''));
+  parentDir = d.parent;
+  $('dir').textContent = d.dir;
+  $('up').disabled = !d.parent;
+  const rows = (d.entries || []).map(e =>
+    '<div class="row" data-path="' + esc(e.path) + '" data-dir="' + e.is_dir + '">' +
+    '<span class="nm">' + (e.is_dir ? '&#128193; ' : '') + esc(e.name) + '</span>' +
+    '<span class="sz">' + (e.is_dir ? '' : mb(e.size)) + '</span></div>').join('');
+  $('files').innerHTML = rows || '<div class="empty">No videos in this folder.</div>';
+
+  $('files').querySelectorAll('.row').forEach(r => {
+    r.onclick = () => {
+      if (r.dataset.dir === 'true') { browse(r.dataset.path).catch(showErr); return; }
+      $('files').querySelectorAll('.row').forEach(x => x.classList.remove('sel'));
+      r.classList.add('sel');
+      selected = r.dataset.path;
+      if (!running) $('status').textContent = 'Ready: ' + baseName(selected);
+      gate();
+    };
+  });
+}
+
+function etaSeconds(j, pct, speed) {
+  const dur = Number(pick(j, ['duration', 'source_duration', 'duration_secs', 'total_seconds'], 0));
+  if (dur > 0 && speed > 0 && pct < 100) return (dur * (1 - pct / 100)) / speed;
+  if (pct > 1 && startMs) return ((Date.now() - startMs) / 1000) * (100 - pct) / pct;
+  return NaN;
+}
+
+function jobSize(j) {
+  const raw = pick(j, ['size_bytes', 'output_size', 'size'], null);
+  if (raw) return mb(raw);
+  const logs = j.log || [];
+  for (let i = logs.length - 1; i >= 0; i--) {
+    const m = String(logs[i]).match(/\(([0-9.]+) MB\)/);
+    if (m) return m[1] + ' MB';
+  }
+  return '—';
+}
+
+function renderJob(j) {
+  const pct = Number(pick(j, ['percent'], 0));
+  const state = j.state || 'unknown';
+  running = state === 'running';
+  currentOutput = j.output || null;
+
+  const fill = $('fill');
+  fill.style.width = pct.toFixed(1) + '%';
+  fill.className = 'fill' + (state === 'done' ? ' done' : (running ? '' : ' err'));
+
+  const speed = Number(pick(j, ['speed', 'speed_x'], 0));
+  let line = (j.message || state) + ' — ' + pct.toFixed(1) + '%';
+  if (running) {
+    if (speed > 0) line += ' — ' + speed.toFixed(2) + 'x';
+    line += ' — ~' + fmtTime(etaSeconds(j, pct, speed)) + ' left';
+  }
+  const st = $('status');
+  st.textContent = line;
+  st.className = 'note' + (state === 'error' || state === 'cancelled' ? ' err' : '');
+
+  $('log').textContent = (j.log || []).join('\n') + (j.error ? '\n\nERROR:\n' + j.error : '');
+  $('log').scrollTop = $('log').scrollHeight;
+
+  $('cancel').style.display = 'none';
+  const done = state === 'done';
+  $('result').style.display = done ? 'flex' : 'none';
+  if (done) $('dl').href = '/api/jobs/' + encodeURIComponent(j.id) + '/file';
+  gate();
+}
+
+async function poll() {
+  if (!jobId) return;
+  const j = await api('/api/jobs/' + encodeURIComponent(jobId));
+  renderJob(j);
+  if (j.state !== 'running') {
+    clearInterval(timer); timer = null;
+    await refreshHistory();
+  }
+}
+
+async function refreshHistory() {
+  let list;
+  try { list = await api('/api/jobs'); } catch (e) { return; }
+  const arr = Array.isArray(list) ? list : (list.jobs || []);
+  if (!arr.length) { $('history').innerHTML = '<div class="empty">No jobs yet.</div>'; return; }
+
+  $('history').innerHTML = arr.map(j => {
+    const state = j.state || 'unknown';
+    const preset = pick(j, ['preset', 'preset_id'], baseName(j.output).replace(/\.mp4$/, '').split('_').pop());
+    return '<div class="row" data-id="' + esc(j.id) + '">' +
+      '<span class="nm">' + esc(baseName(j.output) || baseName(j.input)) + '</span>' +
+      '<span class="sz">' + esc(preset) + ' &middot; ' + jobSize(j) + ' &nbsp;' +
+      '<span class="badge ' + esc(state) + '">' + esc(state) + '</span></span></div>';
+  }).join('');
+
+  $('history').querySelectorAll('.row').forEach(r => {
+    r.onclick = async () => {
+      try {
+        const j = await api('/api/jobs/' + encodeURIComponent(r.dataset.id));
+        jobId = j.id;
+        startMs = Number(pick(j, ['created_at'], 0)) * 1000 || Date.now();
+        renderJob(j);
+        if (j.state === 'running' && !timer) {
+          timer = setInterval(() => poll().catch(showErr), 800);
+        }
+      } catch (e) { showErr(e); }
+    };
+  });
+}
+
+function showErr(e) {
+  const st = $('status');
+  st.textContent = e.message || String(e);
+  st.className = 'note err';
+}
+
+$('start').onclick = async () => {
+  if (!selected || !toolsOk) return;
+  running = true; gate();
+  $('result').style.display = 'none';
+  $('log').textContent = '';
+  $('status').className = 'note';
+  $('fill').style.width = '0%';
+  $('fill').className = 'fill';
+  startMs = Date.now();
+  try {
+    const r = await api('/api/jobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        input: selected,
+        preset: $('preset').value,
+        encoder: $('encoder').value,
+        dovi: $('dovi').checked,
+        spoof: $('spoof').checked
+      })
+    });
+    jobId = r.id;
+    if (timer) clearInterval(timer);
+    timer = setInterval(() => poll().catch(showErr), 800);
+    refreshHistory();
+  } catch (e) {
+    running = false; gate(); showErr(e);
+  }
+};
+
+$('cancel').onclick = async () => {
+  if (!jobId) return;
+  $('cancel').disabled = true;
+  try {
+    await api('/api/jobs/' + encodeURIComponent(jobId) + '/cancel', { method: 'POST' });
+  } catch (e) { showErr(e); }
+  setTimeout(() => { $('cancel').disabled = false; }, 1200);
+};
+
+$('reveal').onclick = async () => {
+  if (!currentOutput) return;
+  try {
+    await api('/api/reveal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: currentOutput })
+    });
+  } catch (e) { showErr(e); }
+};
+
+$('up').onclick = () => { if (parentDir) browse(parentDir).catch(showErr); };
+$('preset').onchange = showNote;
+
+loadTools().catch(showErr);
+loadPresets().catch(showErr);
+loadEncoders().catch(showErr);
+browse().catch(showErr);
+refreshHistory();
+</script>
+</body>
+</html>

@@ -1,60 +1,68 @@
-use std::collections::HashMap;
+use serde::Serialize;
 
+#[derive(Clone, Serialize)]
 pub struct Preset {
-    pub name: String,
-    pub ffmpeg_args: Vec<String>,
+    pub id: &'static str,
+    pub label: &'static str,
+    pub width: u32,
+    pub height: u32,
+    pub fps: u32,
+    pub crf: u32,
+    pub maxrate: &'static str,
+    pub bufsize: &'static str,
+    pub audio_bitrate: &'static str,
+    pub hdr: bool,
+    pub speed: &'static str,
+    pub note: &'static str,
 }
 
-pub fn get_presets() -> HashMap<String, Preset> {
-    let mut presets = HashMap::new();
+pub fn all() -> Vec<Preset> {
+    vec![
+        Preset {
+            id: "tiktok",
+            label: "TikTok - max quality (2160x3840)",
+            width: 2160,
+            height: 3840,
+            fps: 30,
+            crf: 18,
+            maxrate: "25M",
+            bufsize: "50M",
+            audio_bitrate: "192k",
+            hdr: true,
+            speed: "slow",
+            note: "Vertical 4K, HEVC 10-bit. Keeps HDR only if the source is HDR.",
+        },
+        Preset {
+            id: "instagram",
+            label: "Instagram Reels (1080x1920)",
+            width: 1080,
+            height: 1920,
+            fps: 30,
+            crf: 20,
+            maxrate: "15M",
+            bufsize: "30M",
+            audio_bitrate: "192k",
+            hdr: true,
+            speed: "medium",
+            note: "hvc1 tag + faststart. Keeps source HDR transfer characteristics.",
+        },
+        Preset {
+            id: "whatsapp",
+            label: "WhatsApp - small file (720x1280)",
+            width: 720,
+            height: 1280,
+            fps: 30,
+            crf: 26,
+            maxrate: "3M",
+            bufsize: "6M",
+            audio_bitrate: "128k",
+            hdr: false,
+            speed: "medium",
+            note: "SDR bt709. HDR sources are tonemapped, not just relabelled.",
+        },
+    ]
+}
 
-    presets.insert("TikTokUltra".to_string(), Preset {
-        name: "TikTokUltra".to_string(),
-        ffmpeg_args: vec![
-            "-c:v".into(), "libx265".into(),
-            "-preset".into(), "slow".into(),
-            "-crf".into(), "18".into(),
-            "-x265-params".into(), "hdr-opt=1:repeat-headers=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:max-cll=1000,400".into(),
-            "-c:a".into(), "aac".into(),
-            "-b:a".into(), "192k".into(),
-            "-r".into(), "60".into(),
-            "-vf".into(), "fps=60".into(),
-            "-tag:v".into(), "hvc1".into(),
-        ],
-    });
-
-    presets.insert("InstagramHDR".to_string(), Preset {
-        name: "InstagramHDR".to_string(),
-        ffmpeg_args: vec![
-            "-c:v".into(), "libx265".into(),
-            "-preset".into(), "medium".into(),
-            "-crf".into(), "20".into(),
-            "-x265-params".into(), "hdr-opt=1:repeat-headers=1:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc".into(),
-            "-c:a".into(), "aac".into(),
-            "-b:a".into(), "128k".into(),
-            "-r".into(), "60".into(),
-            "-vf".into(), "fps=60".into(),
-            "-tag:v".into(), "hvc1".into(),
-            "-movflags".into(), "+faststart".into(),
-        ],
-    });
-
-    presets.insert("WhatsAppBypass".to_string(), Preset {
-        name: "WhatsAppBypass".to_string(),
-        ffmpeg_args: vec![
-            "-c:v".into(), "libx265".into(),
-            "-preset".into(), "fast".into(),
-            "-crf".into(), "24".into(),
-            "-x265-params".into(), "profile=main10".into(),
-            "-c:a".into(), "aac".into(),
-            "-b:a".into(), "128k".into(),
-            "-r".into(), "60".into(),
-            "-vf".into(), "fps=60".into(),
-            "-tag:v".into(), "hvc1".into(),
-            "-bsf:v".into(), "hevc_mp4toannexb".into(),
-            "-f".into(), "mp4".into(),
-        ],
-    });
-
-    presets
+pub fn get(id: &str) -> Option<Preset> {
+    all().into_iter().find(|p| p.id == id)
 }

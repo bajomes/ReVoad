@@ -1,60 +1,87 @@
-mod presets;
-mod spoofer;
 mod engine;
+mod gpu;
+mod presets;
+mod server;
+mod spoofer;
 mod uploader;
 
-use anyhow::Result;
-use clap::Parser;
-use presets::get_presets;
-use engine::ReVoadEngine;
-use spoofer::spoof_apple_metadata;
-use uploader::Uploader;
+use anyhow::{anyhow, Result};
+use clap::{Parser, Subcommand};
+use std::path::PathBuf;
+use std::sync::Arc;
 
-#[derive(Parser, Debug)]
-#[command(name = "ReVoad", version = "1.0.0", author = "bajomes", about = "Video optimization pipeline for social media")]
+#[derive(Parser)]
+#[command(name = "revoad", version, about = "Local video optimizer for social uploads")]
 struct Cli {
-    #[arg(short, long)]
-    input: String,
+    #[command(subcommand)]
+    command: Option<Cmd>,
+}
 
-    #[arg(short, long)]
-    output: String,
-
-    #[arg(short, long, default_value = "TikTokUltra")]
-    preset: String,
-
-    #[arg(long)]
-    spoof: bool,
-
-    #[arg(long)]
-    dovi: bool,
-
-    #[arg(short, long)]
-    upload: Option<String>,
+#[derive(Subcommand)]
+enum Cmd {
+    /// Open the local web UI (this is the default)
+    Ui {
+        #[arg(long, default_value_t = 7777)]
+        port: u16,
+    },
+    /// Encode from the terminal
+    Run {
+        #[arg(short, long)]
+        input: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(short, long, default_value = "tiktok")]
+        preset: String,
+        #[arg(long)]
+        spoof: bool,
+        #[arg(long)]
+        dovi: bool,
+        #[arg(short, long)]
+        upload: Option<String>,
+    },
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt::init();
-    let cli = Cli::parse();
 
-    let presets_map = get_presets();
-    let preset = presets_map.get(&cli.preset)
-        .unwrap_or_else(|| {
-            eprintln!("Preset {} not found. Defaulting to TikTokUltra.", cli.preset);
-            presets_map.get("TikTokUltra").unwrap()
-        });
+    match Cli::parse().command.unwrap_or(Cmd::Ui { port: 7777 }) {
+        Cmd::Ui { port } => server::serve(port).await,
+        Cmd::Run { input, output, preset, spoof, dovi, upload } => {
+            let p = presets::get(&preset).ok_or_else(|| anyhow!("unknown preset: {preset}"))?;
+            let info = engine::probe(&input).await?;
+            eprintln!(
+                "source: {}x{} {:.2}fps {} {}",
+                info.width, info.height, info.fps, info.codec, info.pix_fmt
+            );
 
-    ReVoadEngine::process_video(&cli.input, &cli.output, preset, cli.dovi).await?;
+            let progress: Arc<dyn Fn(f64) + Send + Sync> =
+                Arc::new(|pct: f64| eprint!("\rencoding {:5.1}%", pct));
+            engine::process(&input, &output, &p, &info, "cpu", progress).await?;
+            eprintln!();
 
-    if cli.spoof {
-        spoof_apple_metadata(&cli.output).await?;
+            if dovi {
+                let tmp = std::env::temp_dir().join(format!("revoad_{}", uuid::Uuid::new_v4()));
+                tokio::fs::create_dir_all(&tmp).await?;
+                match engine::detect_dovi(&input, &tmp).await? {
+                    Some(n) => eprintln!("Dolby Vision RPU in source: {n} bytes"),
+                    None => eprintln!("no Dolby Vision RPU in source"),
+                }
+                let _ = tokio::fs::remove_dir_all(&tmp).await;
+            }
+
+            if spoof {
+                spoofer::spoof_apple(&output).await?;
+            }
+
+            if let Some(url) = upload {
+                uploader::Uploader::new()
+                    .upload_chunked(&output.to_string_lossy(), &url)
+                    .await?;
+            }
+
+            println!("{}", output.display());
+            Ok(())
+        }
     }
-
-    if let Some(endpoint) = cli.upload {
-        let uploader = Uploader::new();
-        uploader.upload_chunked(&cli.output, &endpoint).await?;
-    }
-
-    tracing::info!("Pipeline complete for {}", cli.output);
-    Ok(())
 }
