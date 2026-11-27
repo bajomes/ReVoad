@@ -9,119 +9,156 @@
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.5 system-ui,sans-serif; background:#14161a; color:#e6e6e6; }
   header { padding:12px 20px; background:#1b1e24; border-bottom:1px solid #2b2f37;
-           display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+           display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
   header .title { font-weight:600; }
   #tools { font-size:12px; padding:3px 9px; border-radius:20px; border:1px solid #333944; }
   #tools.ok { color:#7ee2a8; border-color:#2c5c42; background:#16281f; }
   #tools.bad { color:#ff9d94; border-color:#6b302c; background:#2a1a18; }
-  main { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:18px;
-         max-width:1200px; margin:0 auto; }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px; max-width:1280px; margin:0 auto; }
   .wide { grid-column:1 / -1; }
   .card { background:#1b1e24; border:1px solid #2b2f37; border-radius:10px; padding:14px; }
   h2 { font-size:12px; text-transform:uppercase; letter-spacing:.07em; color:#8b93a1; margin:0 0 10px; }
-  .path { font-family:ui-monospace,monospace; font-size:12px; color:#9aa4b2;
-          word-break:break-all; margin-bottom:8px; }
-  .list { max-height:360px; overflow:auto; border:1px solid #2b2f37; border-radius:8px; }
-  .row { padding:8px 10px; cursor:pointer; display:flex; justify-content:space-between;
-         gap:10px; border-bottom:1px solid #23272e; }
+  .path { font-family:ui-monospace,monospace; font-size:12px; color:#9aa4b2; word-break:break-all; margin-bottom:8px; }
+  .list { max-height:330px; overflow:auto; border:1px solid #2b2f37; border-radius:8px; }
+  .row { padding:7px 10px; cursor:pointer; display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid #23272e; align-items:center; }
   .row:last-child { border-bottom:none; }
   .row:hover { background:#232830; }
   .row.sel { background:#2d4a6b; }
   .row .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .row .sz { color:#7d8794; font-size:12px; white-space:nowrap; }
-  select, button { font:inherit; }
-  select { width:100%; padding:8px; background:#22262e; color:#e6e6e6;
-           border:1px solid #333944; border-radius:6px; }
-  label.chk { display:flex; align-items:center; gap:8px; margin:9px 0; color:#c3cad4; }
-  button { padding:8px 13px; border-radius:6px; border:1px solid #3a4250;
-           background:#2a3038; color:#e6e6e6; cursor:pointer; }
+  .row .sz { color:#7d8794; font-size:12px; white-space:nowrap; display:flex; gap:8px; align-items:center; }
+  select, button, input { font:inherit; }
+  select, input[type=number] { width:100%; padding:7px; background:#22262e; color:#e6e6e6; border:1px solid #333944; border-radius:6px; }
+  input[type=range] { width:100%; }
+  label.chk { display:flex; align-items:center; gap:8px; margin:8px 0; color:#c3cad4; font-size:13px; }
+  button { padding:7px 12px; border-radius:6px; border:1px solid #3a4250; background:#2a3038; color:#e6e6e6; cursor:pointer; }
   button:hover:not(:disabled) { background:#333b45; }
   button.primary { background:#2f6feb; border-color:#2f6feb; font-weight:600; }
   button.danger { background:#7a2f2a; border-color:#8f3a34; }
+  button.mini { padding:2px 8px; font-size:11px; }
   button:disabled { opacity:.4; cursor:not-allowed; }
-  .actions { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .fld { margin-top:9px; }
+  .fld > span { display:block; font-size:11px; color:#8b93a1; margin-bottom:3px; text-transform:uppercase; letter-spacing:.05em; }
+  .actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
   .actions .primary { flex:1; }
-  .bar { height:10px; background:#22262e; border-radius:6px; overflow:hidden; margin:14px 0 6px; }
+  .bar { height:9px; background:#22262e; border-radius:6px; overflow:hidden; margin:12px 0 6px; }
   .fill { height:100%; width:0%; background:#2f6feb; transition:width .3s; }
   .fill.done { background:#3fb950; }
   .fill.err { background:#da3633; }
-  .note { color:#8b93a1; font-size:12px; margin-top:6px; }
-  pre { background:#101317; border:1px solid #2b2f37; border-radius:8px; padding:10px;
-        max-height:200px; overflow:auto; font-size:12px; white-space:pre-wrap; margin:10px 0 0; }
-  a.dl { color:#7fb2ff; text-decoration:none; padding:8px 13px; border:1px solid #3a4250;
-         border-radius:6px; display:inline-block; }
-  a.dl:hover { background:#232830; }
+  .note { color:#8b93a1; font-size:12px; margin-top:5px; }
+  pre { background:#101317; border:1px solid #2b2f37; border-radius:8px; padding:10px; max-height:190px; overflow:auto; font-size:12px; white-space:pre-wrap; margin:10px 0 0; }
+  a.dl { color:#7fb2ff; text-decoration:none; padding:7px 12px; border:1px solid #3a4250; border-radius:6px; display:inline-block; }
   .err { color:#ff8a80; }
   .badge { font-size:11px; padding:2px 7px; border-radius:10px; border:1px solid #333944; }
   .badge.done { color:#7ee2a8; border-color:#2c5c42; }
   .badge.running { color:#8fc0ff; border-color:#2c4a6b; }
+  .badge.queued { color:#d9b48f; border-color:#5c4a2c; }
   .badge.error, .badge.cancelled { color:#ff9d94; border-color:#6b302c; }
   .empty { padding:12px; color:#6f7885; font-size:12px; }
+  .qscore { color:#7ee2a8; font-weight:600; }
 </style>
 </head>
 <body>
 <header>
   <span class="title">ReVoad</span>
   <span id="tools">checking tools…</span>
+  <span class="note" id="qnote"></span>
 </header>
 
 <main>
   <div class="card">
-    <h2>1 &middot; Pick a video</h2>
+    <h2>1 &middot; Pick videos (multi-select)</h2>
     <div class="path" id="dir"></div>
-    <button id="up">Up one folder</button>
+    <div class="actions" style="margin-top:0">
+      <button id="up">Up</button>
+      <button id="selall">Select all videos</button>
+      <button id="selnone">Clear</button>
+    </div>
     <div class="list" id="files" style="margin-top:10px"></div>
+    <div class="note" id="selcount">0 selected</div>
   </div>
 
   <div class="card">
-    <h2>2 &middot; Encode</h2>
+    <h2>2 &middot; Settings</h2>
     <select id="preset"></select>
     <div class="note" id="pnote"></div>
-    <select id="encoder" style="margin-top:10px"></select>
-    <div class="note" id="enote"></div>
+
+    <div class="fld"><span>Encoder</span><select id="encoder"></select></div>
+
+    <div class="fld">
+      <span>Quality (CRF / CQ) &mdash; <b id="crfval">18</b> (lower = better, bigger)</span>
+      <input type="range" id="crf" min="0" max="51" step="1" value="18">
+    </div>
+
+    <div class="grid3">
+      <div class="fld"><span>Width</span><input type="number" id="width" min="16" max="8192" step="2"></div>
+      <div class="fld"><span>Height</span><input type="number" id="height" min="16" max="8192" step="2"></div>
+      <div class="fld"><span>FPS</span><input type="number" id="fps" min="1" max="120"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="fld"><span>Frame fit</span>
+        <select id="fit">
+          <option value="pad">Pad (black bars)</option>
+          <option value="crop">Crop to fill</option>
+          <option value="blur">Blurred background</option>
+        </select>
+      </div>
+      <div class="fld"><span>Bitrate cap</span><input type="text" id="maxrate" placeholder="25M"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="fld"><span>Trim start (s)</span><input type="number" id="ss" min="0" step="0.1" value="0"></div>
+      <div class="fld"><span>Duration (s, 0 = rest)</span><input type="number" id="dur" min="0" step="0.1" value="0"></div>
+    </div>
+
+    <div class="fld"><span>Quality measurement (runs on CPU after encode)</span>
+      <select id="quality">
+        <option value="">None</option>
+        <option value="ssim">SSIM</option>
+        <option value="vmaf">VMAF</option>
+      </select>
+    </div>
+
+    <label class="chk"><input type="checkbox" id="loudnorm"> Normalize audio to -14 LUFS</label>
     <label class="chk"><input type="checkbox" id="dovi"> Check source for Dolby Vision RPU</label>
     <label class="chk"><input type="checkbox" id="spoof"> Write Apple camera metadata (cosmetic)</label>
 
     <div class="actions">
-      <button class="primary" id="start" disabled>Start</button>
-      <button class="danger" id="cancel" style="display:none">Cancel</button>
+      <button class="primary" id="start" disabled>Add to queue</button>
+      <button class="danger" id="cancelall">Cancel active</button>
     </div>
-
-    <div class="bar"><div class="fill" id="fill"></div></div>
-    <div class="note" id="status">Idle. Select a file on the left.</div>
-    <pre id="log"></pre>
-    <div class="actions" id="result" style="display:none">
-      <a class="dl" id="dl">Download result</a>
-      <button id="reveal">Open folder</button>
-    </div>
+    <div class="note" id="status">Idle.</div>
   </div>
 
   <div class="card wide">
-    <h2>History</h2>
-    <div class="list" id="history"><div class="empty">No jobs yet.</div></div>
+    <h2>Queue &amp; history</h2>
+    <div class="list" id="queue" style="max-height:260px"><div class="empty">No jobs yet.</div></div>
+  </div>
+
+  <div class="card wide">
+    <h2>Job detail</h2>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="note" id="dstatus">Select a job above.</div>
+    <pre id="log"></pre>
+    <div class="actions" id="result" style="display:none">
+      <a class="dl" id="dl">Download</a>
+      <button id="reveal">Open folder</button>
+      <button class="danger" id="cancelone">Cancel this job</button>
+    </div>
   </div>
 </main>
 
 <script>
-let presets = [], selected = null, parentDir = null;
-let jobId = null, timer = null, toolsOk = false, running = false, startMs = 0;
-let currentOutput = null;
+let presets = [], encoders = [], files = [];
+let selected = new Set(), parentDir = null, currentId = null, currentOutput = null;
+let toolsOk = false, vmafOk = false, pollTimer = null;
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '' : s)
-  .replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pick = (o, keys, d) => {
-  for (const k of keys) if (o && o[k] !== undefined && o[k] !== null) return o[k];
-  return d;
-};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mb = n => (Number(n) / 1048576).toFixed(1) + ' MB';
-const baseName = p => String(p || '').split('/').pop();
-
-function fmtTime(sec) {
-  if (!isFinite(sec) || sec < 0) return '--:--';
-  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
-  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-}
+const base = p => String(p || '').split('/').pop();
 
 async function api(url, opts) {
   const r = await fetch(url, opts);
@@ -129,238 +166,221 @@ async function api(url, opts) {
   const t = await r.text();
   return t ? JSON.parse(t) : null;
 }
+function showErr(e) { const s = $('status'); s.textContent = e.message || String(e); s.className = 'note err'; }
 
 function gate() {
-  $('start').disabled = !selected || !toolsOk || running;
+  $('start').disabled = !toolsOk || selected.size === 0;
+  $('start').textContent = selected.size > 1 ? ('Add ' + selected.size + ' to queue') : 'Add to queue';
+  $('selcount').textContent = selected.size + ' selected';
 }
 
 async function loadTools() {
   try {
-    const list = await api('/api/tools');
-    const arr = Array.isArray(list) ? list : (list.tools || []);
+    const d = await api('/api/tools');
+    const arr = d.tools || [];
+    vmafOk = !!d.vmaf;
     const missing = arr.filter(t => t.required && !t.present).map(t => t.name);
-    const optional = arr.filter(t => !t.required && !t.present).map(t => t.name);
+    const opt = arr.filter(t => !t.required && !t.present).map(t => t.name);
     toolsOk = missing.length === 0;
     const el = $('tools');
-    if (toolsOk) {
-      el.className = 'ok';
-      el.textContent = 'tools ready' + (optional.length ? ' (optional missing: ' + optional.join(', ') + ')' : '');
-    } else {
-      el.className = 'bad';
-      el.textContent = 'missing required: ' + missing.join(', ');
-    }
-  } catch (e) {
-    toolsOk = false;
-    $('tools').className = 'bad';
-    $('tools').textContent = 'tool check failed: ' + e.message;
-  }
+    el.className = toolsOk ? 'ok' : 'bad';
+    el.textContent = toolsOk
+      ? 'tools ready' + (opt.length ? ' (missing optional: ' + opt.join(', ') + ')' : '')
+      : 'missing required: ' + missing.join(', ');
+    $('qnote').textContent = vmafOk ? 'libvmaf available' : 'libvmaf not built into ffmpeg - SSIM only';
+    const vopt = $('quality').querySelector('option[value=vmaf]');
+    if (vopt) vopt.disabled = !vmafOk;
+  } catch (e) { toolsOk = false; $('tools').className = 'bad'; $('tools').textContent = 'tool check failed'; }
   gate();
+}
+
+async function loadPresets() {
+  presets = await api('/api/presets');
+  $('preset').innerHTML = presets.map(p => '<option value="' + esc(p.id) + '">' + esc(p.label) + '</option>').join('');
+  applyPreset();
+}
+function applyPreset() {
+  const p = presets.find(x => x.id === $('preset').value);
+  if (!p) return;
+  $('pnote').textContent = p.note;
+  $('width').value = p.width; $('height').value = p.height; $('fps').value = p.fps;
+  $('crf').value = p.crf; $('crfval').textContent = p.crf;
+  $('maxrate').value = p.maxrate; $('maxrate').placeholder = p.maxrate;
 }
 
 async function loadEncoders() {
   try {
-    const list = await api('/api/encoders');
-    const arr = Array.isArray(list) ? list : [];
-    $('encoder').innerHTML = arr.map(e => '<option value="' + esc(e.id) + '"' +
-      (e.available ? '' : ' disabled') + '>' + esc(e.label) +
-      (e.available ? '' : ' (not detected)') + '</option>').join('');
-    $('enote').textContent = 'NVENC encodes on the GPU. No silent CPU fallback - ' +
-      'a GPU failure shows an error instead of heating your CPU.';
-  } catch (e) {
-    $('encoder').innerHTML = '<option value="cpu">CPU - libx265</option>';
-  }
-}
-
-async function loadPresets() {
-  const list = await api('/api/presets');
-  presets = Array.isArray(list) ? list : (list.presets || []);
-  $('preset').innerHTML = presets
-    .map(p => '<option value="' + esc(p.id) + '">' + esc(p.label || p.id) + '</option>').join('');
-  showNote();
-}
-
-function showNote() {
-  const p = presets.find(x => x.id === $('preset').value);
-  $('pnote').textContent = p
-    ? (p.note || '') + '  |  CRF ' + p.crf + ', cap ' + p.maxrate + ', ' + p.fps + ' fps'
-    : '';
+    encoders = await api('/api/encoders');
+    $('encoder').innerHTML = encoders.map(e =>
+      '<option value="' + esc(e.id) + '"' + (e.available ? '' : ' disabled') + '>' +
+      esc(e.label) + (e.available ? '' : ' (not detected)') + '</option>').join('');
+    const first = encoders.find(e => e.available);
+    if (first) $('encoder').value = first.id;
+  } catch (e) { $('encoder').innerHTML = '<option value="cpu">CPU</option>'; }
 }
 
 async function browse(dir) {
   const d = await api('/api/files' + (dir ? '?dir=' + encodeURIComponent(dir) : ''));
-  parentDir = d.parent;
+  parentDir = d.parent; files = d.entries || [];
   $('dir').textContent = d.dir;
   $('up').disabled = !d.parent;
-  const rows = (d.entries || []).map(e =>
-    '<div class="row" data-path="' + esc(e.path) + '" data-dir="' + e.is_dir + '">' +
+  renderFiles();
+}
+function renderFiles() {
+  $('files').innerHTML = files.map(e =>
+    '<div class="row' + (selected.has(e.path) ? ' sel' : '') + '" data-path="' + esc(e.path) + '" data-dir="' + e.is_dir + '">' +
     '<span class="nm">' + (e.is_dir ? '&#128193; ' : '') + esc(e.name) + '</span>' +
-    '<span class="sz">' + (e.is_dir ? '' : mb(e.size)) + '</span></div>').join('');
-  $('files').innerHTML = rows || '<div class="empty">No videos in this folder.</div>';
-
+    '<span class="sz">' + (e.is_dir ? '' : mb(e.size)) + '</span></div>').join('')
+    || '<div class="empty">No videos here.</div>';
   $('files').querySelectorAll('.row').forEach(r => {
     r.onclick = () => {
       if (r.dataset.dir === 'true') { browse(r.dataset.path).catch(showErr); return; }
-      $('files').querySelectorAll('.row').forEach(x => x.classList.remove('sel'));
-      r.classList.add('sel');
-      selected = r.dataset.path;
-      if (!running) $('status').textContent = 'Ready: ' + baseName(selected);
-      gate();
+      const p = r.dataset.path;
+      if (selected.has(p)) selected.delete(p); else selected.add(p);
+      renderFiles(); gate();
     };
   });
 }
 
-function etaSeconds(j, pct, speed) {
-  const dur = Number(pick(j, ['duration', 'source_duration', 'duration_secs', 'total_seconds'], 0));
-  if (dur > 0 && speed > 0 && pct < 100) return (dur * (1 - pct / 100)) / speed;
-  if (pct > 1 && startMs) return ((Date.now() - startMs) / 1000) * (100 - pct) / pct;
-  return NaN;
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) return '--:--';
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
 }
 
-function jobSize(j) {
-  const raw = pick(j, ['size_bytes', 'output_size', 'size'], null);
-  if (raw) return mb(raw);
-  const logs = j.log || [];
-  for (let i = logs.length - 1; i >= 0; i--) {
-    const m = String(logs[i]).match(/\(([0-9.]+) MB\)/);
-    if (m) return m[1] + ' MB';
-  }
-  return '—';
-}
-
-function renderJob(j) {
-  const pct = Number(pick(j, ['percent'], 0));
-  const state = j.state || 'unknown';
-  running = state === 'running';
-  currentOutput = j.output || null;
-
-  const fill = $('fill');
-  fill.style.width = pct.toFixed(1) + '%';
-  fill.className = 'fill' + (state === 'done' ? ' done' : (running ? '' : ' err'));
-
-  const speed = Number(pick(j, ['speed', 'speed_x'], 0));
-  let line = (j.message || state) + ' — ' + pct.toFixed(1) + '%';
-  if (running) {
-    if (speed > 0) line += ' — ' + speed.toFixed(2) + 'x';
-    line += ' — ~' + fmtTime(etaSeconds(j, pct, speed)) + ' left';
-  }
-  const st = $('status');
-  st.textContent = line;
-  st.className = 'note' + (state === 'error' || state === 'cancelled' ? ' err' : '');
-
-  $('log').textContent = (j.log || []).join('\n') + (j.error ? '\n\nERROR:\n' + j.error : '');
-  $('log').scrollTop = $('log').scrollHeight;
-
-  $('cancel').style.display = 'none';
-  const done = state === 'done';
-  $('result').style.display = done ? 'flex' : 'none';
-  if (done) $('dl').href = '/api/jobs/' + encodeURIComponent(j.id) + '/file';
-  gate();
-}
-
-async function poll() {
-  if (!jobId) return;
-  const j = await api('/api/jobs/' + encodeURIComponent(jobId));
-  renderJob(j);
-  if (j.state !== 'running') {
-    clearInterval(timer); timer = null;
-    await refreshHistory();
-  }
-}
-
-async function refreshHistory() {
-  let list;
-  try { list = await api('/api/jobs'); } catch (e) { return; }
-  const arr = Array.isArray(list) ? list : (list.jobs || []);
-  if (!arr.length) { $('history').innerHTML = '<div class="empty">No jobs yet.</div>'; return; }
-
-  $('history').innerHTML = arr.map(j => {
-    const state = j.state || 'unknown';
-    const preset = pick(j, ['preset', 'preset_id'], baseName(j.output).replace(/\.mp4$/, '').split('_').pop());
+function renderQueue(list) {
+  if (!list.length) { $('queue').innerHTML = '<div class="empty">No jobs yet.</div>'; return; }
+  $('queue').innerHTML = list.map(j => {
+    const active = j.state === 'running' || j.state === 'queued';
+    const q = j.quality_metric ? '<span class="qscore">' + esc(j.quality_metric) + ' ' + Number(j.quality_score).toFixed(3) + '</span>' : '';
+    const pct = j.state === 'running' ? ' ' + Number(j.percent).toFixed(0) + '%' : '';
     return '<div class="row" data-id="' + esc(j.id) + '">' +
-      '<span class="nm">' + esc(baseName(j.output) || baseName(j.input)) + '</span>' +
-      '<span class="sz">' + esc(preset) + ' &middot; ' + jobSize(j) + ' &nbsp;' +
-      '<span class="badge ' + esc(state) + '">' + esc(state) + '</span></span></div>';
+      '<span class="nm">' + esc(base(j.output)) + '</span>' +
+      '<span class="sz">' + esc(j.encoder) + ' &middot; ' + (j.size_bytes ? mb(j.size_bytes) : '&mdash;') +
+      ' ' + q + '<span class="badge ' + esc(j.state) + '">' + esc(j.state) + pct + '</span>' +
+      (active ? '<button class="mini danger" data-cancel="' + esc(j.id) + '">stop</button>' : '') +
+      '</span></div>';
   }).join('');
 
-  $('history').querySelectorAll('.row').forEach(r => {
-    r.onclick = async () => {
-      try {
-        const j = await api('/api/jobs/' + encodeURIComponent(r.dataset.id));
-        jobId = j.id;
-        startMs = Number(pick(j, ['created_at'], 0)) * 1000 || Date.now();
-        renderJob(j);
-        if (j.state === 'running' && !timer) {
-          timer = setInterval(() => poll().catch(showErr), 800);
-        }
-      } catch (e) { showErr(e); }
+  $('queue').querySelectorAll('.row').forEach(r => {
+    r.onclick = ev => {
+      if (ev.target.dataset.cancel) return;
+      showDetail(r.dataset.id).catch(showErr);
+    };
+  });
+  $('queue').querySelectorAll('[data-cancel]').forEach(b => {
+    b.onclick = async ev => {
+      ev.stopPropagation();
+      try { await api('/api/jobs/' + encodeURIComponent(b.dataset.cancel) + '/cancel', { method:'POST' }); }
+      catch (e) { showErr(e); }
+      refresh();
     };
   });
 }
 
-function showErr(e) {
-  const st = $('status');
-  st.textContent = e.message || String(e);
-  st.className = 'note err';
+async function showDetail(id) {
+  const j = await api('/api/jobs/' + encodeURIComponent(id));
+  currentId = j.id; currentOutput = j.output;
+  const pct = Number(j.percent || 0);
+  $('fill').style.width = pct.toFixed(1) + '%';
+  $('fill').className = 'fill' + (j.state === 'done' ? ' done' : (j.state === 'running' || j.state === 'queued' ? '' : ' err'));
+  let line = base(j.output) + ' - ' + j.message + ' - ' + pct.toFixed(1) + '%';
+  if (j.quality_metric) line += ' - ' + j.quality_metric + ' ' + Number(j.quality_score).toFixed(4);
+  $('dstatus').textContent = line;
+  $('dstatus').className = 'note' + (j.state === 'error' || j.state === 'cancelled' ? ' err' : '');
+  $('log').textContent = (j.log || []).join('\n') + (j.error ? '\n\nERROR:\n' + j.error : '');
+  $('log').scrollTop = $('log').scrollHeight;
+  const done = j.state === 'done';
+  const active = j.state === 'running' || j.state === 'queued';
+  $('result').style.display = (done || active) ? 'flex' : 'none';
+  $('dl').style.display = done ? 'inline-block' : 'none';
+  $('reveal').style.display = done ? 'inline-block' : 'none';
+  $('cancelone').style.display = active ? 'inline-block' : 'none';
+  if (done) $('dl').href = '/api/jobs/' + encodeURIComponent(j.id) + '/file';
+}
+
+async function refresh() {
+  let list;
+  try { list = await api('/api/jobs'); } catch (e) { return; }
+  renderQueue(list);
+  if (currentId) { try { await showDetail(currentId); } catch (e) {} }
+  const active = list.some(j => j.state === 'running' || j.state === 'queued');
+  const want = active ? 900 : 5000;
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(refresh, want);
 }
 
 $('start').onclick = async () => {
-  if (!selected || !toolsOk) return;
-  running = true; gate();
-  $('result').style.display = 'none';
-  $('log').textContent = '';
-  $('status').className = 'note';
-  $('fill').style.width = '0%';
-  $('fill').className = 'fill';
-  startMs = Date.now();
-  try {
-    const r = await api('/api/jobs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        input: selected,
-        preset: $('preset').value,
-        encoder: $('encoder').value,
-        dovi: $('dovi').checked,
-        spoof: $('spoof').checked
-      })
-    });
-    jobId = r.id;
-    if (timer) clearInterval(timer);
-    timer = setInterval(() => poll().catch(showErr), 800);
-    refreshHistory();
-  } catch (e) {
-    running = false; gate(); showErr(e);
+  if (!toolsOk || selected.size === 0) return;
+  const body = {
+    preset: $('preset').value,
+    encoder: $('encoder').value,
+    quality: $('quality').value,
+    loudnorm: $('loudnorm').checked,
+    dovi: $('dovi').checked,
+    spoof: $('spoof').checked,
+    overrides: {
+      crf: Number($('crf').value),
+      width: Number($('width').value),
+      height: Number($('height').value),
+      fps: Number($('fps').value),
+      fit: $('fit').value,
+      maxrate: $('maxrate').value.trim() || null,
+      trim_start: Number($('ss').value) || 0,
+      trim_dur: Number($('dur').value) || 0,
+      loudnorm: $('loudnorm').checked
+    }
+  };
+  let ok = 0, fail = 0;
+  $('start').disabled = true;
+  for (const path of Array.from(selected)) {
+    try {
+      const r = await api('/api/jobs', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(Object.assign({ input: path }, body))
+      });
+      currentId = r.id; ok++;
+    } catch (e) { fail++; showErr(e); }
   }
+  if (fail === 0) { $('status').className = 'note'; $('status').textContent = 'Queued ' + ok + ' job(s).'; }
+  selected.clear(); renderFiles(); gate(); refresh();
 };
 
-$('cancel').onclick = async () => {
-  if (!jobId) return;
-  $('cancel').disabled = true;
+$('cancelall').onclick = async () => {
   try {
-    await api('/api/jobs/' + encodeURIComponent(jobId) + '/cancel', { method: 'POST' });
+    const list = await api('/api/jobs');
+    for (const j of list) {
+      if (j.state === 'running' || j.state === 'queued') {
+        try { await api('/api/jobs/' + encodeURIComponent(j.id) + '/cancel', { method:'POST' }); } catch (e) {}
+      }
+    }
   } catch (e) { showErr(e); }
-  setTimeout(() => { $('cancel').disabled = false; }, 1200);
+  refresh();
 };
-
+$('cancelone').onclick = async () => {
+  if (!currentId) return;
+  try { await api('/api/jobs/' + encodeURIComponent(currentId) + '/cancel', { method:'POST' }); }
+  catch (e) { showErr(e); }
+  refresh();
+};
 $('reveal').onclick = async () => {
   if (!currentOutput) return;
   try {
-    await api('/api/reveal', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: currentOutput })
-    });
+    await api('/api/reveal', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ path: currentOutput }) });
   } catch (e) { showErr(e); }
 };
-
 $('up').onclick = () => { if (parentDir) browse(parentDir).catch(showErr); };
-$('preset').onchange = showNote;
+$('selall').onclick = () => { files.filter(f => !f.is_dir).forEach(f => selected.add(f.path)); renderFiles(); gate(); };
+$('selnone').onclick = () => { selected.clear(); renderFiles(); gate(); };
+$('preset').onchange = applyPreset;
+$('crf').oninput = () => { $('crfval').textContent = $('crf').value; };
 
 loadTools().catch(showErr);
 loadPresets().catch(showErr);
 loadEncoders().catch(showErr);
 browse().catch(showErr);
-refreshHistory();
+refresh();
 </script>
 </body>
 </html>
