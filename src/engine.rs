@@ -68,7 +68,7 @@ pub fn geometry(s: &Spec, pix: &str) -> String {
         "crop" => format!(
             "scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,crop={w}:{h},setsar=1,fps={f},format={pix}"),
         "blur" => format!(
-            "split=rvbg[rvfg];\
+            "split=2[rvbg][rvfg];\
 [rvbg]scale={w}:{h}:force_original_aspect_ratio=increase:flags=bicubic,crop={w}:{h},boxblur=24:2,setsar=1[rvg];\
 [rvfg]scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1[rvf];\
 [rvg][rvf]overlay=(W-w)/2:(H-h)/2,fps={f},format={pix}[rvout]"),
@@ -293,7 +293,7 @@ pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={f},format=yuv420p[ref]
 [1:v]scale={w}:{h},setsar=1,fps={f},format=yuv420p[dist];"
     );
 
-    let mut a: Vec<String> = vec!["-hide_banner".into(), "-nostdin".into(), "-y".into(), "-v".into(), "error".into()];
+    let mut a: Vec<String> = vec!["-hide_banner".into(), "-nostdin".into(), "-y".into(), "-v".into(), "info".into()];
     a.extend(input_args(source, s));
     a.extend(["-i".into(), output.to_string_lossy().into_owned()]);
 
