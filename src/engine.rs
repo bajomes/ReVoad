@@ -71,7 +71,7 @@ pub fn geometry(s: &Spec, pix: &str) -> String {
             "split=2[rvbg][rvfg];\
 [rvbg]scale={w}:{h}:force_original_aspect_ratio=increase:flags=bicubic,crop={w}:{h},boxblur=24:2,setsar=1[rvg];\
 [rvfg]scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1[rvf];\
-[rvg][rvf]overlay=(W-w)/2:(H-h)/2,fps={f},format={pix}[rvout]"),
+[rvg][rvf]overlay=(W-w)/2:(H-h)/2,fps={f},format={pix}"),
         _ => format!(
             "scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,\
 pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={f},format={pix}"),
@@ -278,12 +278,85 @@ pub async fn has_libvmaf() -> bool {
         .unwrap_or(false)
 }
 
+async fn run_capture(
+    args: &[String],
+    register: Arc<dyn Fn(u32) + Send + Sync>,
+    cancel: Arc<AtomicBool>,
+) -> Result<(bool, String)> {
+    let mut child = Command::new("ffmpeg")
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true)
+        .process_group(0)
+        .spawn()
+        .context("could not start ffmpeg")?;
+
+    if let Some(pid) = child.id() { register(pid); }
+
+    let buf: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let b1 = buf.clone();
+    let op = child.stdout.take();
+    let d1 = tokio::spawn(async move {
+        if let Some(p) = op {
+            let mut lines = BufReader::new(p).lines();
+            while let Ok(Some(l)) = lines.next_line().await {
+                let mut g = b1.lock().unwrap();
+                g.push(l);
+                if g.len() > 4000 { g.remove(0); }
+            }
+        }
+    });
+    let b2 = buf.clone();
+    let ep = child.stderr.take();
+    let d2 = tokio::spawn(async move {
+        if let Some(p) = ep {
+            let mut lines = BufReader::new(p).lines();
+            while let Ok(Some(l)) = lines.next_line().await {
+                let mut g = b2.lock().unwrap();
+                g.push(l);
+                if g.len() > 4000 { g.remove(0); }
+            }
+        }
+    });
+
+    let status = loop {
+        if cancel.load(Ordering::SeqCst) {
+            let _ = child.start_kill();
+            let _ = child.wait().await;
+            register(0);
+            let _ = d1.await;
+            let _ = d2.await;
+            return Err(anyhow!("cancelled"));
+        }
+        match child.try_wait() {
+            Ok(Some(st)) => break st,
+            Ok(None) => tokio::time::sleep(std::time::Duration::from_millis(120)).await,
+            Err(e) => {
+                register(0);
+                let _ = d1.await;
+                let _ = d2.await;
+                return Err(anyhow!("could not wait on ffmpeg: {e}"));
+            }
+        }
+    };
+
+    let _ = d1.await;
+    let _ = d2.await;
+    register(0);
+    let text = buf.lock().unwrap().join("\n");
+    Ok((status.success(), text))
+}
+
 pub async fn measure(
     source: &Path,
     output: &Path,
     s: &Spec,
     metric: &str,
     tmp: &Path,
+    register: Arc<dyn Fn(u32) + Send + Sync>,
+    cancel: Arc<AtomicBool>,
 ) -> Result<(String, f64)> {
     tokio::fs::create_dir_all(tmp).await.ok();
     let (w, h, f) = (s.width, s.height, s.fps);
@@ -302,9 +375,9 @@ pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={f},format=yuv420p[ref]
         a.extend(["-lavfi".into(),
             format!("{pre}[ref][dist]libvmaf=log_fmt=json:log_path={}:n_threads=4", json.to_string_lossy())]);
         a.extend(["-f".into(), "null".into(), "-".into()]);
-        let out = Command::new("ffmpeg").args(&a).output().await.context("vmaf run failed to start")?;
-        if !out.status.success() {
-            return Err(anyhow!("libvmaf failed: {}", String::from_utf8_lossy(&out.stderr).trim()));
+        let (ok, text) = run_capture(&a, register.clone(), cancel.clone()).await?;
+        if !ok {
+            return Err(anyhow!("libvmaf failed: {}", text.trim()));
         }
         let raw = tokio::fs::read_to_string(&json).await.context("no vmaf log produced")?;
         let v: Value = serde_json::from_str(&raw).context("bad vmaf json")?;
@@ -317,8 +390,10 @@ pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={f},format=yuv420p[ref]
     } else {
         a.extend(["-lavfi".into(), format!("{pre}[ref][dist]ssim")]);
         a.extend(["-f".into(), "null".into(), "-".into()]);
-        let out = Command::new("ffmpeg").args(&a).output().await.context("ssim run failed to start")?;
-        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        let (ok, text) = run_capture(&a, register.clone(), cancel.clone()).await?;
+        if !ok {
+            return Err(anyhow!("ssim failed: {}", text.trim()));
+        }
         let idx = text.rfind("All:").ok_or_else(|| anyhow!("no SSIM result: {}", text.trim()))?;
         let rest = &text[idx + 4..];
         let tok: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();

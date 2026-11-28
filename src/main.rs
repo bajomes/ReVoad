@@ -66,12 +66,12 @@ async fn main() -> Result<()> {
             let cancel = Arc::new(AtomicBool::new(false));
 
             engine::process(&input, &output, &spec, &info, &encoder,
-                            progress, register, cancel).await?;
+                            progress, register.clone(), cancel.clone()).await?;
             eprintln!();
 
             if let Some(q) = quality {
                 let tmp = std::env::temp_dir().join(format!("rv_{}", uuid::Uuid::new_v4()));
-                match engine::measure(&input, &output, &spec, &q, &tmp).await {
+                match engine::measure(&input, &output, &spec, &q, &tmp, register.clone(), cancel.clone()).await {
                     Ok((label, score)) => eprintln!("{label}: {score:.4}"),
                     Err(e) => eprintln!("quality failed: {e:#}"),
                 }

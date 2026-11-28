@@ -246,7 +246,7 @@ async fn run_job(
     });
 
     let res = engine::process(&input, &output, &spec, &info, &encoder,
-                              progress, register, cancel.clone()).await;
+                              progress, register.clone(), cancel.clone()).await;
     if let Err(e) = res {
         if e.to_string().contains("cancelled") {
             let _ = tokio::fs::remove_file(&output).await;
@@ -274,7 +274,7 @@ async fn run_job(
     if (quality == "ssim" || quality == "vmaf") && !cancel.load(Ordering::SeqCst) && spec.fit == "pad" {
         set_msg(&jobs, &id, "Measuring quality (CPU)");
         let tmp = st.out_dir.join(format!(".rv_{}", Uuid::new_v4()));
-        match engine::measure(&input, &output, &spec, &quality, &tmp).await {
+        match engine::measure(&input, &output, &spec, &quality, &tmp, register.clone(), cancel.clone()).await {
             Ok((label, score)) => {
                 let mut g = jobs.lock().unwrap();
                 if let Some(x) = g.get_mut(&id) {
@@ -286,7 +286,14 @@ async fn run_job(
                     }
                 }
             }
-            Err(e) => push_log(&jobs, &id, format!("quality measurement failed: {e:#}")),
+            Err(e) => {
+                let m = format!("{e:#}");
+                if m.contains("cancelled") {
+                    push_log(&jobs, &id, "Quality measurement cancelled. Encode output kept.".into());
+                } else {
+                    push_log(&jobs, &id, format!("quality measurement failed: {m}"));
+                }
+            }
         }
         let _ = tokio::fs::remove_dir_all(&tmp).await;
     }
