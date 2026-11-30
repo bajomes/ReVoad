@@ -225,8 +225,8 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
 .cmd .f{color:var(--acc)}
 .cmd .v{color:var(--ink);font-weight:700}
 .cmp{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line2);background:var(--field)}
-.cmp img{display:block;width:100%;height:auto}
-.cmp img#cmpAfter{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cmp video{display:block;width:100%;height:auto}
+.cmp video#cmpBefore{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #cmpLine{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);left:50%;pointer-events:none}
 .cmpL,.cmpR{position:absolute;top:8px;font:700 9px/1 var(--mono);letter-spacing:.14em;color:#fff;background:rgba(0,0,0,.5);padding:3px 6px;border-radius:6px;pointer-events:none}
 .cmpL{left:8px}.cmpR{right:8px}
@@ -404,7 +404,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
   </section>
 
   <section class="pane monitor">
-    <div class="ttl">Preview</div>
+    <div class="ttl">Preview <span id="prevMeta"></span></div>
     <div class="view" id="previewWrap">
       <div class="rec"><i></i><span id="recLabel">STANDBY</span></div>
       <div class="scan"></div>
@@ -412,12 +412,18 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
     </div>
     <div id="cmpWrap" class="hide">
       <div class="cmp">
-        <img id="cmpBefore" alt="Before grade">
-        <img id="cmpAfter" alt="After grade">
+        <video id="cmpBefore" muted loop playsinline></video>
+        <video id="cmpAfter" muted loop playsinline></video>
         <div id="cmpLine"></div>
         <span class="cmpL">BEFORE</span><span class="cmpR">AFTER</span>
       </div>
       <input type="range" id="cmpRange" min="0" max="100" value="50" aria-label="Before after wipe" style="margin-top:9px">
+      <div class="tools" style="margin:9px 0 0;align-items:center">
+        <button class="btn tiny" id="cmpPlay">Pause</button>
+        <input type="range" id="cmpScrub" min="0" max="100" value="0" step="0.1" aria-label="Seek" style="flex:1">
+        <span class="hint" id="cmpTime" style="margin:0;font-family:var(--mono)">0:00 / 0:00</span>
+        <span class="hint hide" id="cmpBusy" style="margin:0;color:var(--acc)">rendering…</span>
+      </div>
       <div class="hint">Wipe to compare the grade on your actual footage. Both sides share this panel's gamut, so the difference is judgeable even on a non-100% sRGB screen.</div>
     </div>
     <div class="srcs">
@@ -564,9 +570,9 @@ function scheduleCompare(){ clearTimeout(cmpTimer); cmpTimer=setTimeout(loadComp
 function lookQuery(src,neutral){ const sp=S.spec;
   const q=new URLSearchParams({path:src,w:sp.width,h:sp.height,fps:sp.fps,fit:sp.fit,
     sat:neutral?1:sp.sat, con:neutral?1:sp.con, gam:neutral?1:sp.gam});
-  return "/api/look?"+q.toString(); }
+  return "/api/lookclip?"+q.toString(); }
 function applyWipe(){ const p=+$("cmpRange").value;
-  $("cmpAfter").style.clipPath="inset(0 "+(100-p)+"% 0 0)"; $("cmpLine").style.left=p+"%"; }
+  $("cmpBefore").style.clipPath="inset(0 "+(100-p)+"% 0 0)"; $("cmpLine").style.left=p+"%"; }
 async function loadCompare(){
   const src=previewSrc(), wrap=$("cmpWrap");
   if(!src||S.mode!=="live"){ wrap.classList.add("hide"); $("previewWrap").classList.remove("hide"); return; }
@@ -577,9 +583,25 @@ async function loadCompare(){
     const a=await fetch(lookQuery(src,false)); if(!a.ok) throw 0;
     $("cmpBefore").src=cmpCache.url; $("cmpAfter").src=URL.createObjectURL(await a.blob());
     wrap.classList.remove("hide"); $("previewWrap").classList.add("hide"); applyWipe();
+    $("prevMeta").textContent=S.source.w+"×"+S.source.h+" · "+sp.fps+" fps";
+    await $("cmpAfter").play().catch(()=>{}); $("cmpBefore").play().catch(()=>{}); $("cmpPlay").textContent="Pause";
   }catch(e){ wrap.classList.add("hide"); $("previewWrap").classList.remove("hide"); }
 }
 $("cmpRange").oninput=applyWipe;
+(function(){
+  const va=$("cmpAfter"), vb=$("cmpBefore");
+  const fmt=t=>{t=Math.max(0,t|0);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
+  va.addEventListener("timeupdate",()=>{
+    if(Math.abs(vb.currentTime-va.currentTime)>0.12) vb.currentTime=va.currentTime;
+    if(va.duration) $("cmpScrub").value=(va.currentTime/va.duration*100);
+    $("cmpTime").textContent=fmt(va.currentTime)+" / "+fmt(va.duration||0);
+  });
+  va.addEventListener("play",()=>{vb.play().catch(()=>{});$("cmpPlay").textContent="Pause";});
+  va.addEventListener("pause",()=>{vb.pause();$("cmpPlay").textContent="Play";});
+  va.addEventListener("seeked",()=>{vb.currentTime=va.currentTime;});
+  $("cmpPlay").onclick=()=>{ if(va.paused) va.play().catch(()=>{}); else va.pause(); };
+  $("cmpScrub").oninput=e=>{ if(va.duration){ va.currentTime=e.target.value/100*va.duration; vb.currentTime=va.currentTime; } };
+})();
 function lookStr(sp){
   const near=v=>Math.abs(v-1)<0.005;
   if(near(sp.sat)&&near(sp.con)&&near(sp.gam))return "";
