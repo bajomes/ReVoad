@@ -62,6 +62,12 @@ pub async fn probe(path: &Path) -> Result<MediaInfo> {
     })
 }
 
+pub fn look(s: &Spec) -> String {
+    let near = |v: f64| (v - 1.0).abs() < 0.005;
+    if near(s.sat) && near(s.con) && near(s.gam) { return String::new(); }
+    format!(",eq=contrast={:.2}:saturation={:.2}:gamma={:.2}", s.con, s.sat, s.gam)
+}
+
 pub fn geometry(s: &Spec, pix: &str) -> String {
     let (w, h, f) = (s.width, s.height, s.fps);
     match s.fit.as_str() {
@@ -128,10 +134,11 @@ pub fn tail_args(output: &Path) -> Vec<String> {
 pub fn build_cpu_args(input: &Path, output: &Path, s: &Spec, info: &MediaInfo, tonemap: bool, cool: bool) -> Vec<String> {
     let (prim, trc, matrix, pix, profile) = colors(s, info);
     let geo = geometry(s, pix);
+    let lk = look(s);
     let vf = if tonemap {
-        format!("{}{}", tonemap_prefix(), geo)
+        format!("{}{}{}", tonemap_prefix(), geo, lk)
     } else {
-        geo
+        format!("{}{}", geo, lk)
     };
 
     let mut x265 = format!("repeat-headers=1:colorprim={}:transfer={}:colormatrix={}", prim, trc, matrix);

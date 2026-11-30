@@ -61,6 +61,9 @@ pub struct Overrides {
     #[serde(default)] pub trim_start: Option<f64>,
     #[serde(default)] pub trim_dur: Option<f64>,
     #[serde(default)] pub loudnorm: Option<bool>,
+    #[serde(default)] pub sat: Option<f64>,
+    #[serde(default)] pub con: Option<f64>,
+    #[serde(default)] pub gam: Option<f64>,
 }
 
 #[derive(Clone, Serialize)]
@@ -79,6 +82,9 @@ pub struct Spec {
     pub trim_start: f64,
     pub trim_dur: f64,
     pub loudnorm: bool,
+    pub sat: f64,
+    pub con: f64,
+    pub gam: f64,
 }
 
 fn even(v: u32) -> u32 {
@@ -114,6 +120,9 @@ impl Spec {
             trim_start: o.trim_start.unwrap_or(0.0).max(0.0),
             trim_dur: o.trim_dur.unwrap_or(0.0).max(0.0),
             loudnorm: o.loudnorm.unwrap_or(false),
+            sat: o.sat.unwrap_or(1.0).clamp(0.0, 3.0),
+            con: o.con.unwrap_or(1.0).clamp(0.1, 3.0),
+            gam: o.gam.unwrap_or(1.0).clamp(0.1, 3.0),
         }
     }
 

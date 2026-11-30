@@ -46,13 +46,13 @@ pub fn build_args(input: &Path, output: &Path, s: &Spec, info: &MediaInfo, encod
         "nvenc" => {
             let base = if tonemap { format!("{}{}", engine::tonemap_prefix(), engine::geometry(s, pix)) }
                        else { engine::geometry(s, pix) };
-            format!("{},format={},hwupload_cuda", base, surf)
+            format!("{}{},format={},hwupload_cuda", base, engine::look(s), surf)
         }
         "vaapi" => {
             a.extend(["-vaapi_device".into(), "/dev/dri/renderD128".into()]);
             let base = if tonemap { format!("{}{}", engine::tonemap_prefix(), engine::geometry(s, pix)) }
                        else { engine::geometry(s, pix) };
-            format!("{},hwupload=derive_device=vaapi,scale_vaapi=format={}", base, surf)
+            format!("{}{},hwupload=derive_device=vaapi,scale_vaapi=format={}", base, engine::look(s), surf)
         }
         "qsv" => {
             a.extend(["-vaapi_device".into(), "/dev/dri/renderD128".into(),
@@ -60,9 +60,9 @@ pub fn build_args(input: &Path, output: &Path, s: &Spec, info: &MediaInfo, encod
                       "-filter_hw_device".into(), "qs".into()]);
             let base = if tonemap { format!("{}{}", engine::tonemap_prefix(), engine::geometry(s, pix)) }
                        else { engine::geometry(s, pix) };
-            format!("{},hwupload=extra_hw_frames=64,format=qsv", base)
+            format!("{}{},hwupload=extra_hw_frames=64,format=qsv", base, engine::look(s))
         }
-        _ => engine::geometry(s, pix),
+        _ => format!("{}{}", engine::geometry(s, pix), engine::look(s)),
     };
 
     a.extend(engine::input_args(input, s));
