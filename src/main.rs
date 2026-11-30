@@ -55,6 +55,7 @@ async fn main() -> Result<()> {
                 fit: Some(fit), maxrate: None, bufsize: None,
                 trim_start: ss, trim_dur: dur,
                 loudnorm: Some(loudnorm),
+                sat: None, con: None, gam: None,
             };
             let spec = presets::Spec::resolve(&p, &ov);
             let info = engine::probe(&input).await?;

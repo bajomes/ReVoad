@@ -348,6 +348,16 @@ input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;bac
     </div>
 
     <div class="grp">
+      <div class="cap"><span>Look (grade)</span><i id="lookHint">neutral</i></div>
+      <div class="hint" style="margin:0 0 5px">Saturation</div>
+      <input type="range" id="satIn" min="0" max="2" step="0.01" value="1" aria-label="Saturation">
+      <div class="hint" style="margin:6px 0 5px">Contrast</div>
+      <input type="range" id="conIn" min="0.5" max="1.5" step="0.01" value="1" aria-label="Contrast">
+      <div class="hint" style="margin:6px 0 5px">Gamma</div>
+      <input type="range" id="gamIn" min="0.5" max="1.5" step="0.01" value="1" aria-label="Gamma">
+    </div>
+
+    <div class="grp">
       <div class="cap"><span>Trim</span><i id="trimHint">full clip</i></div>
       <div class="two">
         <div class="step"><input type="number" id="ssIn" min="0" step="0.1" value="0" aria-label="Start seconds"><div class="nub"><button data-step="ssIn" data-delta="0.5" aria-label="Later start">▲</button><button data-step="ssIn" data-delta="-0.5" aria-label="Earlier start">▼</button></div></div>
@@ -426,7 +436,7 @@ const S={mode:"live",presets:[],encoders:[],tools:[],vmaf:false,
   sound:true,lock:false,lockRatio:9/16,source:{w:3840,h:2160,probed:false},
   spec:{preset:"tiktok",encoder:"nvenc",crf:18,width:2160,height:3840,fps:30,
     fit:"pad",maxrate:"25M",bufsize:"50M",audio:"192k",hdr:true,
-    ss:0,dur:0,quality:"",loudnorm:false,dovi:false,spoof:false}};
+    ss:0,dur:0,quality:"",loudnorm:false,dovi:false,spoof:false,sat:1,con:1,gam:1}};
 
 let AC=null;
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}if(AC.state==="suspended")AC.resume();return AC;}
@@ -532,16 +542,21 @@ function geometry(sp,pix){
   return `scale=${w}:${h}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=${f},format=${pix}`;
 }
 const TONEMAP="zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,";
+function lookStr(sp){
+  const near=v=>Math.abs(v-1)<0.005;
+  if(near(sp.sat)&&near(sp.con)&&near(sp.gam))return "";
+  return `,eq=contrast=${sp.con.toFixed(2)}:saturation=${sp.sat.toFixed(2)}:gamma=${sp.gam.toFixed(2)}`;
+}
 function buildCommand(){
   const sp=S.spec,src=S.source,srcHdr=src.probed?src.hdr:true,hdr=sp.hdr&&srcHdr;
   const pix=hdr?"yuv420p10le":"yuv420p",surf=hdr?"p010le":"nv12";
   const prim=hdr?"bt2020":"bt709",trc=hdr?(src.trc||"arib-std-b67"):"bt709",mat=hdr?"bt2020nc":"bt709";
   const tm=srcHdr&&!sp.hdr,geo=geometry(sp,pix);
   const A=["ffmpeg","-hide_banner","-nostdin","-y","-v","error"];let vf;
-  if(sp.encoder==="nvenc"){vf=(tm?TONEMAP+geo:geo)+`,format=${surf},hwupload_cuda`;}
-  else if(sp.encoder==="vaapi"){A.push("-vaapi_device","/dev/dri/renderD128");vf=(tm?TONEMAP+geo:geo)+`,hwupload=derive_device=vaapi,scale_vaapi=format=${surf}`;}
-  else if(sp.encoder==="qsv"){A.push("-vaapi_device","/dev/dri/renderD128","-init_hw_device","qsv=qs@vaapi","-filter_hw_device","qs");vf=(tm?TONEMAP+geo:geo)+",hwupload=extra_hw_frames=64,format=qsv";}
-  else{vf=tm?TONEMAP+geo:geo;}
+  if(sp.encoder==="nvenc"){vf=(tm?TONEMAP+geo:geo)+lookStr(sp)+`,format=${surf},hwupload_cuda`;}
+  else if(sp.encoder==="vaapi"){A.push("-vaapi_device","/dev/dri/renderD128");vf=(tm?TONEMAP+geo:geo)+lookStr(sp)+`,hwupload=derive_device=vaapi,scale_vaapi=format=${surf}`;}
+  else if(sp.encoder==="qsv"){A.push("-vaapi_device","/dev/dri/renderD128","-init_hw_device","qsv=qs@vaapi","-filter_hw_device","qs");vf=(tm?TONEMAP+geo:geo)+lookStr(sp)+",hwupload=extra_hw_frames=64,format=qsv";}
+  else{vf=(tm?TONEMAP+geo:geo)+lookStr(sp)+lookStr(sp);}
   if(sp.ss>0)A.push("-ss",sp.ss.toFixed(3));
   if(sp.dur>0)A.push("-t",sp.dur.toFixed(3));
   A.push("-i","INPUT.mp4","-map","0:v:0","-map","0:a:0?","-vf",vf);
@@ -679,6 +694,8 @@ function pushSpec(){
   $("widthIn").value=sp.width;$("heightIn").value=sp.height;$("fpsIn").value=sp.fps;
   $("crf").value=sp.crf;$("crfVal").textContent=sp.crf;
   $("maxrateIn").value=sp.maxrate;$("ssIn").value=sp.ss;$("durIn").value=sp.dur;$("qualitySel").value=sp.quality;
+  $("satIn").value=sp.sat;$("conIn").value=sp.con;$("gamIn").value=sp.gam;
+  $("lookHint").textContent=(Math.abs(sp.sat-1)<.005&&Math.abs(sp.con-1)<.005&&Math.abs(sp.gam-1)<.005)?"neutral":("sat "+sp.sat.toFixed(2)+" · con "+sp.con.toFixed(2)+" · gam "+sp.gam.toFixed(2));
   $("crfHint").textContent=sp.crf<=16?"near-transparent":sp.crf<=22?"visually lossless":sp.crf<=28?"good, compact":sp.crf<=36?"soft, small":"heavy loss";
   $("fitHint").textContent=sp.fit==="pad"?"black bars":sp.fit==="crop"?"fill and cut":"blurred fill";
   $("fitSeg").querySelectorAll("button").forEach(b=>{const on=b.dataset.fit===sp.fit;b.classList.toggle("on",on);b.setAttribute("aria-checked",String(on));});
@@ -810,12 +827,13 @@ $("lockBtn").onclick=()=>{
 })();
 $("maxrateIn").oninput=e=>{S.spec.maxrate=e.target.value.trim()||"25M";renderCommand();};
 $("qualitySel").onchange=e=>{S.spec.quality=e.target.value;renderCommand();};
+[["satIn","sat"],["conIn","con"],["gamIn","gam"]].forEach(([id,k])=>{$(id).oninput=e=>{S.spec[k]=parseFloat(e.target.value);pushSpec();};});
 [["swLoud","loudnorm"],["swDovi","dovi"],["swSpoof","spoof"]].forEach(([el,k])=>{
   const flip=()=>{S.spec[k]=!S.spec[k];$(el).classList.toggle("on",S.spec[k]);$(el).setAttribute("aria-checked",String(S.spec[k]));sfx.tick();renderCommand();};
   $(el).onclick=flip;
   $(el).onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip();}};
 });
-$("resetBtn").onclick=()=>{applyPreset(S.spec.preset);S.spec.ss=0;S.spec.dur=0;S.spec.fit="pad";pushSpec();toast("Reset to preset defaults.","");};
+$("resetBtn").onclick=()=>{applyPreset(S.spec.preset);S.spec.ss=0;S.spec.dur=0;S.spec.fit="pad";S.spec.sat=1;S.spec.con=1;S.spec.gam=1;pushSpec();toast("Reset to preset defaults.","");};
 $("srcLand").onclick=()=>{S.source={w:3840,h:2160,probed:false,hdr:true,trc:"arib-std-b67"};$("srcLand").classList.add("on");$("srcPort").classList.remove("on");renderPreview();renderCommand();};
 $("srcPort").onclick=()=>{S.source={w:2160,h:3840,probed:true,hdr:true,trc:"arib-std-b67",dur:9.9};$("srcPort").classList.add("on");$("srcLand").classList.remove("on");renderPreview();renderCommand();};
 $("copyCmdBtn").onclick=async()=>{
@@ -829,7 +847,7 @@ $("addBtn").onclick=async()=>{
   const sp=S.spec;
   const body={preset:sp.preset,encoder:sp.encoder,quality:sp.quality,spoof:sp.spoof,dovi:sp.dovi,
     overrides:{crf:sp.crf,width:sp.width,height:sp.height,fps:sp.fps,fit:sp.fit,
-      maxrate:sp.maxrate,bufsize:sp.bufsize,trim_start:sp.ss,trim_dur:sp.dur,loudnorm:sp.loudnorm}};
+      maxrate:sp.maxrate,bufsize:sp.bufsize,trim_start:sp.ss,trim_dur:sp.dur,loudnorm:sp.loudnorm,sat:sp.sat,con:sp.con,gam:sp.gam}};
   $("addBtn").disabled=true;
   S.dismissed=false;S.session=[];announced.clear();
   let ok=0,bad=0;
