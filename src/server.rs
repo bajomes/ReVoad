@@ -154,6 +154,7 @@ pub async fn serve(port: u16) -> Result<()> {
         .route("/api/jobs/:id/file", get(job_file))
         .route("/api/jobs/:id/cancel", post(cancel_job))
         .route("/api/reveal", post(reveal))
+        .route("/api/look", get(look_preview))
         .with_state(st);
 
     let addr = format!("127.0.0.1:{port}");
@@ -460,4 +461,39 @@ async fn reveal(
         .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
         .spawn().map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+async fn look_preview(
+    State(st): State<AppState>,
+    Query(q): Query<HashMap<String, String>>,
+) -> Result<Response, (StatusCode, String)> {
+    let path = q.get("path").ok_or((StatusCode::BAD_REQUEST, "path required".into()))?;
+    let p = PathBuf::from(path);
+    if !p.starts_with(&st.home) { return Err((StatusCode::FORBIDDEN, "outside home".into())); }
+    if !p.is_file() { return Err((StatusCode::BAD_REQUEST, "not a file".into())); }
+    let gf = |k: &str, d: f64| q.get(k).and_then(|v| v.parse::<f64>().ok()).unwrap_or(d);
+    let gu = |k: &str, d: u32| q.get(k).and_then(|v| v.parse::<u32>().ok()).unwrap_or(d);
+    let ov = Overrides {
+        width: Some(gu("w", 2160)), height: Some(gu("h", 3840)), fps: Some(gu("fps", 30)),
+        fit: Some(q.get("fit").cloned().unwrap_or_else(|| "pad".into())),
+        sat: Some(gf("sat", 1.0)), con: Some(gf("con", 1.0)), gam: Some(gf("gam", 1.0)),
+        ..Default::default()
+    };
+    let preset = presets::get("tiktok").ok_or((StatusCode::INTERNAL_SERVER_ERROR, "preset".into()))?;
+    let spec = Spec::resolve(&preset, &ov);
+    let vf = format!("{}{},scale=480:-2", engine::geometry(&spec, "yuv420p"), engine::look(&spec));
+    let out = tokio::process::Command::new("ffmpeg")
+        .args(["-hide_banner", "-nostdin", "-y", "-v", "error", "-ss", "0", "-i"])
+        .arg(&p)
+        .args(["-vf", &vf, "-frames:v", "1", "-c:v", "mjpeg", "-f", "image2", "pipe:1"])
+        .output().await.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    if !out.status.success() {
+        return Err((StatusCode::INTERNAL_SERVER_ERROR, String::from_utf8_lossy(&out.stderr).trim().to_string()));
+    }
+    Response::builder()
+        .header(header::CONTENT_TYPE, "image/jpeg")
+        .header(header::CACHE_CONTROL, "no-store")
+        .body(axum::body::Body::from(out.stdout))
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
+        .map(IntoResponse::into_response)
 }
