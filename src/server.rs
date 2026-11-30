@@ -518,6 +518,28 @@ async fn look_clip(
     let preset = presets::get("tiktok").ok_or((StatusCode::INTERNAL_SERVER_ERROR, "preset".into()))?;
     let spec = Spec::resolve(&preset, &ov);
     let vf = format!("{}{},scale=480:-2", engine::geometry(&spec, "yuv420p"), engine::look(&spec));
+    let meta = tokio::fs::metadata(&p).await.map_err(|e| (StatusCode::BAD_REQUEST, e.to_string()))?;
+    let mt = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+    use std::hash::Hasher;
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    hasher.write(path.as_bytes());
+    hasher.write_u64(meta.len());
+    hasher.write_u64(mt);
+    for k in ["w", "h", "fps", "fit", "sat", "con", "gam"] {
+        hasher.write(q.get(k).map(|s| s.as_str()).unwrap_or("").as_bytes());
+    }
+    let key = format!("{:016x}", hasher.finish());
+    let cache_dir = st.home.join(".cache/revoad/preview");
+    let _ = tokio::fs::create_dir_all(&cache_dir).await;
+    let cache_file = cache_dir.join(format!("{key}.mp4"));
+    if let Ok(bytes) = tokio::fs::read(&cache_file).await {
+        return Response::builder()
+            .header(header::CONTENT_TYPE, "video/mp4")
+            .header(header::CACHE_CONTROL, "no-store")
+            .body(axum::body::Body::from(bytes))
+            .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
+            .map(IntoResponse::into_response);
+    }
     let out = tokio::process::Command::new("ffmpeg")
         .args(["-hide_banner", "-nostdin", "-y", "-v", "error", "-ss", "0", "-t", "12", "-i"])
         .arg(&p)
@@ -527,6 +549,7 @@ async fn look_clip(
     if !out.status.success() {
         return Err((StatusCode::INTERNAL_SERVER_ERROR, String::from_utf8_lossy(&out.stderr).trim().to_string()));
     }
+    let _ = tokio::fs::write(&cache_file, &out.stdout).await;
     Response::builder()
         .header(header::CONTENT_TYPE, "video/mp4")
         .header(header::CACHE_CONTROL, "no-store")
