@@ -544,16 +544,17 @@ async fn look_clip(
         .args(["-hide_banner", "-nostdin", "-y", "-v", "error", "-ss", "0", "-t", "12", "-i"])
         .arg(&p)
         .args(["-vf", &vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-               "-pix_fmt", "yuv420p", "-an", "-f", "mp4", "pipe:1"])
+               "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart"])
+        .arg(&cache_file)
         .output().await.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     if !out.status.success() {
         return Err((StatusCode::INTERNAL_SERVER_ERROR, String::from_utf8_lossy(&out.stderr).trim().to_string()));
     }
-    let _ = tokio::fs::write(&cache_file, &out.stdout).await;
+    let bytes = tokio::fs::read(&cache_file).await.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     Response::builder()
         .header(header::CONTENT_TYPE, "video/mp4")
         .header(header::CACHE_CONTROL, "no-store")
-        .body(axum::body::Body::from(out.stdout))
+        .body(axum::body::Body::from(bytes))
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
         .map(IntoResponse::into_response)
 }
